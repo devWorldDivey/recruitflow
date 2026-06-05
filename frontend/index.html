@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RecruitFlow</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#F4F5F7;color:#172B4D;font-size:13px}
+/* ── Selector screen ── */
+.selector{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:40px 20px}
+.selector-box{background:#fff;border:1px solid #E8E8E8;border-radius:14px;width:100%;max-width:560px;overflow:hidden;box-shadow:0 4px 24px rgba(9,30,66,.08)}
+.selector-header{padding:24px 28px;border-bottom:1px solid #E8E8E8;display:flex;align-items:center;justify-content:space-between}
+.selector-logo{font-size:18px;font-weight:700;color:#4F46E5;display:flex;align-items:center;gap:8px}
+.selector-actions{display:flex;gap:8px}
+.selector-body{padding:8px 0}
+.company-row{display:flex;align-items:center;padding:14px 28px;cursor:pointer;transition:background .15s;border-bottom:1px solid #F4F5F7}
+.company-row:last-child{border-bottom:none}
+.company-row:hover{background:#FAFBFF}
+.company-av{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;flex-shrink:0;margin-right:14px}
+.company-info{flex:1}
+.company-name{font-size:14px;font-weight:600;margin-bottom:2px}
+.company-sub{font-size:12px;color:#6B778C}
+.company-arrow{color:#DFE1E6;font-size:18px}
+.company-row:hover .company-arrow{color:#4F46E5}
+.selector-empty{text-align:center;padding:40px 28px;color:#97A0AF}
+.selector-footer{padding:16px 28px;border-top:1px solid #E8E8E8;display:flex;justify-content:center}
+/* ── Modal ── */
+.mbg{display:none;position:fixed;inset:0;background:rgba(9,30,66,.4);z-index:300;align-items:center;justify-content:center}
+.mbg.open{display:flex}
+.modal{background:#fff;border-radius:12px;width:420px;box-shadow:0 8px 32px rgba(9,30,66,.2)}
+.mh{padding:16px 20px;border-bottom:1px solid #E8E8E8;display:flex;justify-content:space-between;align-items:center}
+.mt{font-size:15px;font-weight:600}
+.mb2{padding:20px}
+.mf{padding:14px 20px;border-top:1px solid #E8E8E8;display:flex;gap:8px;justify-content:flex-end}
+.fg{margin-bottom:14px}
+label{display:block;font-size:12px;font-weight:500;margin-bottom:5px}
+input,select,textarea{width:100%;padding:8px 10px;border:1px solid #DFE1E6;border-radius:6px;font-size:13px;font-family:inherit;outline:none}
+input:focus,select:focus{border-color:#4F46E5;box-shadow:0 0 0 3px rgba(79,70,229,.08)}
+/* ── Buttons ── */
+.btn{padding:7px 16px;border-radius:6px;font-size:13px;border:1px solid #DFE1E6;background:#fff;color:#172B4D;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all .15s}
+.btn:hover{background:#F4F5F7}
+.btn-primary{background:#4F46E5;color:#fff;border-color:#4F46E5}
+.btn-primary:hover{background:#4338CA}
+.btn-danger{background:#FFF0F0;color:#D93025;border-color:#FECACA}
+.xbtn{width:30px;height:30px;border-radius:6px;border:1px solid #E8E8E8;background:#fff;cursor:pointer;font-size:18px;color:#6B778C;display:flex;align-items:center;justify-content:center}
+/* ── Notify ── */
+.notify{position:fixed;bottom:24px;right:24px;background:#172B4D;color:#fff;padding:10px 16px;border-radius:8px;font-size:12.5px;z-index:999;opacity:0;transition:opacity .3s;pointer-events:none}
+.notify.show{opacity:1}
+/* ── Spinner ── */
+.spin{display:inline-block;width:18px;height:18px;border:2px solid #E8E8E8;border-top-color:#4F46E5;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* ── App (dashboard) ── */
+.app{display:none}
+.app.active{display:block}
+.topbar{background:#fff;border-bottom:1px solid #E8E8E8;padding:0 20px;display:flex;align-items:center;justify-content:space-between;height:52px;position:sticky;top:0;z-index:100}
+.logo{font-size:15px;font-weight:700;color:#4F46E5;display:flex;align-items:center;gap:8px}
+.nav{display:flex;gap:2px;margin-left:20px}
+.nav-item{padding:6px 12px;border-radius:6px;font-size:13px;color:#6B778C;cursor:pointer}
+.nav-item:hover{background:#F4F5F7;color:#172B4D}
+.nav-item.active{background:#EEF2FF;color:#4F46E5;font-weight:500}
+.topbar-right{display:flex;align-items:center;gap:10px}
+.co-badge{padding:4px 12px;border-radius:20px;background:#EEF2FF;color:#4F46E5;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px}
+.co-badge:hover{background:#E0E7FF}
+.layout{display:flex;height:calc(100vh - 52px)}
+.sidebar{width:220px;background:#fff;border-right:1px solid #E8E8E8;padding:14px 10px;overflow-y:auto;flex-shrink:0}
+.content{flex:1;overflow-y:auto;padding:20px}
+.sb-sec{margin-bottom:18px}
+.sb-lbl{font-size:10px;font-weight:700;color:#97A0AF;letter-spacing:.08em;text-transform:uppercase;padding:0 8px;margin-bottom:5px}
+.sb-item{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:6px;cursor:pointer;color:#6B778C;font-size:12.5px}
+.sb-item:hover{background:#F4F5F7;color:#172B4D}
+.sb-item.active{background:#EEF2FF;color:#4F46E5;font-weight:500}
+.badge{margin-left:auto;font-size:10px;padding:1px 7px;border-radius:20px;font-weight:600}
+.b-blue{background:#EEF2FF;color:#4F46E5}.b-red{background:#FFF0F0;color:#D93025}.b-orange{background:#FFF8E6;color:#B45309}
+.ph{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:18px}
+.pt{font-size:18px;font-weight:700}.ps{font-size:12px;color:#6B778C;margin-top:2px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.mc{background:#fff;border:1px solid #E8E8E8;border-radius:10px;padding:14px 16px}
+.ml{font-size:11px;color:#6B778C;margin-bottom:6px}.mv{font-size:26px;font-weight:700;line-height:1}
+.ms{font-size:11px;margin-top:4px;color:#6B778C}.ms.up{color:#188038}
+.board{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:20px}
+.col{background:#F4F5F7;border-radius:10px;padding:10px;min-height:120px}
+.col-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.col-ttl{font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px}
+.col-dot{width:8px;height:8px;border-radius:50%}
+.col-cnt{font-size:11px;color:#6B778C;background:#fff;padding:1px 7px;border-radius:20px;border:1px solid #E8E8E8}
+.card{background:#fff;border:1px solid #E8E8E8;border-radius:8px;padding:10px;margin-bottom:8px;cursor:pointer;transition:all .15s}
+.card:hover{border-color:#4F46E5;transform:translateY(-1px)}
+.card-name{font-size:12.5px;font-weight:600;margin-bottom:2px}
+.card-role{font-size:11px;color:#6B778C;margin-bottom:8px}
+.card-foot{display:flex;align-items:center;justify-content:space-between}
+.ai{font-size:10px;padding:2px 7px;border-radius:20px;font-weight:600}
+.ai-hi{background:#E6F4EA;color:#188038}.ai-mid{background:#FFF8E6;color:#B45309}.ai-lo{background:#FFF0F0;color:#D93025}
+.col-empty{text-align:center;padding:16px 8px;color:#97A0AF;font-size:11px}
+.tw{background:#fff;border:1px solid #E8E8E8;border-radius:10px;overflow:hidden;margin-bottom:16px}
+table{width:100%;border-collapse:collapse}
+th{font-size:11px;font-weight:600;color:#6B778C;text-align:left;padding:10px 14px;border-bottom:1px solid #E8E8E8;background:#FAFAFA}
+td{font-size:12.5px;padding:10px 14px;border-bottom:1px solid #F4F5F7;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tbody tr{cursor:pointer}tbody tr:hover{background:#FAFBFF}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:3px 9px;border-radius:20px;font-weight:500}
+.s-app{background:#EEF2FF;color:#4F46E5}.s-scr{background:#F3E8FF;color:#7C3AED}.s-int{background:#FFF8E6;color:#B45309}
+.s-off{background:#E6F4EA;color:#188038}.s-hir{background:#DCFCE7;color:#15803D}.s-rej{background:#FFF0F0;color:#D93025}
+.dot{width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block}
+.cc{display:flex;align-items:center;gap:8px}
+.av{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0}
+.overlay{display:none;position:fixed;inset:0;background:rgba(9,30,66,.35);z-index:200}
+.overlay.open{display:block}
+.panel{position:fixed;right:0;top:0;width:480px;height:100vh;background:#fff;box-shadow:-4px 0 24px rgba(9,30,66,.15);z-index:201;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .25s}
+.panel.open{transform:translateX(0)}
+.ph2{padding:16px 20px;border-bottom:1px solid #E8E8E8;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.pb{flex:1;overflow-y:auto;padding:20px}.pf2{padding:14px 20px;border-top:1px solid #E8E8E8;display:flex;gap:8px;flex-shrink:0;flex-wrap:wrap}
+.ds{margin-bottom:16px}.dt{font-size:10px;font-weight:700;color:#97A0AF;text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px}
+.ig{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ii{background:#F4F5F7;border-radius:8px;padding:8px 10px}
+.il{font-size:10px;color:#6B778C;margin-bottom:2px}.iv{font-size:12.5px;font-weight:500}
+.ai-box{background:#FAFBFF;border:1px solid #C7D2FE;border-radius:10px;padding:14px}
+.scr-big{font-size:38px;font-weight:800;color:#4F46E5;line-height:1}
+.pr{height:5px;background:#E8E8E8;border-radius:3px;overflow:hidden;margin-top:3px}
+.pr-fill{height:100%;border-radius:3px}
+.sr{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.sl2{font-size:11px;color:#6B778C;width:110px;flex-shrink:0}.sn{font-size:11px;font-weight:600;width:24px;text-align:right}
+.tl{padding-left:18px;position:relative}.tl::before{content:'';position:absolute;left:5px;top:8px;bottom:8px;width:1px;background:#E8E8E8}
+.ti{position:relative;margin-bottom:14px}
+.td2{position:absolute;left:-14px;top:4px;width:10px;height:10px;border-radius:50%;border:2px solid #DFE1E6;background:#fff}
+.td2.done{background:#4F46E5;border-color:#4F46E5}.td2.cur{background:#fff;border-color:#4F46E5;box-shadow:0 0 0 3px rgba(79,70,229,.2)}
+.funnel-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.funnel-lbl{width:90px;font-size:12px;color:#6B778C}
+.funnel-bar{flex:1;height:8px;background:#F4F5F7;border-radius:4px;overflow:hidden}
+.funnel-fill{height:100%;border-radius:4px}
+.funnel-n{width:20px;font-size:12px;font-weight:600;text-align:right}
+.sw{position:relative;margin-bottom:14px}
+.si{width:100%;padding:8px 12px 8px 32px;border:1px solid #DFE1E6;border-radius:8px;font-size:13px;background:#fff;outline:none}
+.si:focus{border-color:#4F46E5}
+.sico{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#97A0AF}
+.fc{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.chip{padding:5px 12px;border-radius:20px;font-size:12px;border:1px solid #DFE1E6;background:#fff;color:#6B778C;cursor:pointer}
+.chip:hover{border-color:#4F46E5;color:#4F46E5}
+.chip.active{background:#4F46E5;color:#fff;border-color:#4F46E5}
+.chip-n{font-size:10px;padding:0 5px;border-radius:20px;background:rgba(0,0,0,.08)}
+.chip.active .chip-n{background:rgba(255,255,255,.25)}
+.jc{background:#fff;border:1px solid #E8E8E8;border-radius:10px;padding:16px;cursor:pointer}
+.jc:hover{border-color:#4F46E5}
+.jct{font-size:14px;font-weight:600;margin-bottom:4px}
+.jcm{display:flex;gap:12px;font-size:12px;color:#6B778C;margin-bottom:8px;flex-wrap:wrap}
+.jcd{font-size:12px;color:#172B4D;line-height:1.5;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+/* cfg */
+.cfg-sec{background:#fff;border:1px solid #E8E8E8;border-radius:10px;padding:20px;margin-bottom:14px}
+.cfg-title{font-size:14px;font-weight:600;margin-bottom:3px}
+.cfg-sub{font-size:12px;color:#6B778C;margin-bottom:14px}
+.cfg-field{margin-bottom:12px}
+.cfg-field label{display:block;font-size:12px;font-weight:500;margin-bottom:4px}
+.cfg-field input,.cfg-field select,.cfg-field textarea{width:100%;padding:7px 10px;border:1px solid #DFE1E6;border-radius:6px;font-size:13px;font-family:inherit}
+.cfg-hint{font-size:10px;color:#97A0AF;margin-top:3px}
+.db-row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #E8E8E8;font-size:12.5px}
+.db-row:last-child{border-bottom:none}
+</style>
+</head>
+<body>
+
+<!-- ── SELECTOR SCREEN ────────────────────────────────── -->
+<div id="selectorScreen">
+  <div class="selector">
+    <div class="selector-box">
+      <div class="selector-header">
+        <div class="selector-logo">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          RecruitFlow
+        </div>
+        <div class="selector-actions">
+          <button class="btn btn-primary" onclick="openAddCompany()">+ Add Business</button>
+        </div>
+      </div>
+      <div id="companyList" class="selector-body">
+        <div style="padding:32px;text-align:center"><div class="spin"></div><div style="margin-top:10px;color:#6B778C;font-size:12px">Loading businesses…</div></div>
+      </div>
+      <div class="selector-footer">
+        <div style="font-size:11px;color:#97A0AF">RecruitFlow v1.0 — AI-Powered Recruitment</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── DASHBOARD APP ──────────────────────────────────── -->
+<div class="app" id="appScreen">
+  <div class="topbar">
+    <div style="display:flex;align-items:center">
+      <div class="logo">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span id="app-logo">RecruitFlow</span>
+      </div>
+      <nav class="nav" id="topnav">
+        <div class="nav-item active" onclick="go('pipeline',this)">Pipeline</div>
+        <div class="nav-item" onclick="go('applicants',this)">Applicants</div>
+        <div class="nav-item" onclick="go('openings',this)">Job Openings</div>
+        <div class="nav-item" onclick="go('interviews',this)">Interviews</div>
+        <div class="nav-item" onclick="go('reports',this)">Reports</div>
+        <div class="nav-item" onclick="go('settings',this)">⚙ Settings</div>
+      </nav>
+    </div>
+    <div class="topbar-right">
+      <button class="btn btn-primary" onclick="openModal('newApplicant')">+ Add Applicant</button>
+      <div class="co-badge" onclick="switchBusiness()" title="Switch business">
+        <span id="co-name">—</span>
+        <span style="font-size:10px;opacity:.7">▼</span>
+      </div>
+    </div>
+  </div>
+  <div class="layout">
+    <div class="sidebar">
+      <div class="sb-sec">
+        <div class="sb-lbl">Overview</div>
+        <div class="sb-item active" id="sb-pipeline" onclick="go('pipeline',null,'sb-pipeline')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="18"/><rect x="14" y="3" width="7" height="10"/></svg>
+          Pipeline <span class="badge b-blue" id="sb-total">0</span>
+        </div>
+        <div class="sb-item" id="sb-applicants" onclick="go('applicants',null,'sb-applicants')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+          All Applicants <span class="badge b-blue" id="sb-all">0</span>
+        </div>
+        <div class="sb-item" id="sb-ai" onclick="go('ai',null,'sb-ai')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+          AI Screening <span class="badge b-red" id="sb-ai-cnt">0</span>
+        </div>
+        <div class="sb-item" id="sb-interviews" onclick="go('interviews',null,'sb-interviews')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          Interviews <span class="badge b-orange" id="sb-iv-cnt">0</span>
+        </div>
+      </div>
+      <div class="sb-sec">
+        <div class="sb-lbl">Job Openings</div>
+        <div id="sb-jobs"></div>
+      </div>
+    </div>
+    <div class="content" id="main"></div>
+  </div>
+</div>
+
+<!-- Panel -->
+<div class="overlay" id="overlay" onclick="closePanel()"></div>
+<div class="panel" id="panel">
+  <div class="ph2">
+    <div style="display:flex;align-items:center;gap:12px">
+      <div class="av" id="p-av" style="width:44px;height:44px;font-size:16px"></div>
+      <div><div style="font-size:15px;font-weight:700" id="p-name"></div><div style="font-size:12px;color:#6B778C;margin-top:2px" id="p-role"></div></div>
+    </div>
+    <button class="xbtn" onclick="closePanel()">×</button>
+  </div>
+  <div class="pb" id="p-body"></div>
+  <div class="pf2" id="p-foot"></div>
+</div>
+
+<!-- Modal -->
+<div class="mbg" id="mbg" onclick="if(event.target===this)closeMod()">
+  <div class="modal">
+    <div class="mh"><div class="mt" id="m-title"></div><button class="xbtn" onclick="closeMod()">×</button></div>
+    <div class="mb2" id="m-body"></div>
+    <div class="mf" id="m-foot"></div>
+  </div>
+</div>
+
+<div class="notify" id="notify"></div>
+
+<script>
+// ── State ─────────────────────────────────────────────────
+let COMPANY = null;  // current company object {slug, name, db_name}
+let APPS    = [];
+let JOBS    = [];
+let curFilter = 'All';
+
+// ── Palette ───────────────────────────────────────────────
+const PAL=[['#EEF2FF','#4F46E5'],['#FFF0F6','#BE185D'],['#F0FFF4','#15803D'],['#FFF8F0','#B45309'],['#F0F8FF','#1D4ED8'],['#F5F0FF','#7C3AED'],['#FEF9C3','#854D0E'],['#FFE4E6','#BE123C']];
+function avc(n){return PAL[n.charCodeAt(0)%PAL.length];}
+function ini(a){return (a.first_name[0]+(a.last_name?a.last_name[0]:'')).toUpperCase();}
+function aic(s){return s>=80?'ai-hi':s>=60?'ai-mid':'ai-lo';}
+function sc(s){return{Applied:'s-app',Screening:'s-scr',Interview:'s-int',Offer:'s-off',Hired:'s-hir',Rejected:'s-rej'}[s]||'s-app';}
+function scolor(s){return{Applied:'#4F46E5',Screening:'#7C3AED',Interview:'#B45309',Offer:'#188038',Hired:'#15803D',Rejected:'#D93025'}[s]||'#6B778C';}
+function ntf(msg){const n=document.getElementById('notify');n.textContent=msg;n.classList.add('show');setTimeout(()=>n.classList.remove('show'),2500);}
+function R(html){document.getElementById('main').innerHTML=html;}
+function closeMod(){document.getElementById('mbg').classList.remove('open');}
+function openMod(title,body,foot){
+  document.getElementById('m-title').textContent=title;
+  document.getElementById('m-body').innerHTML=body;
+  document.getElementById('m-foot').innerHTML=foot;
+  document.getElementById('mbg').classList.add('open');
+}
+
+// ── API helpers (always send x-company header) ────────────
+async function api(method, path, body){
+  const opts = { method, headers: {'Content-Type':'application/json', 'x-company': COMPANY?.slug||''} };
+  if(body) opts.body = JSON.stringify(body);
+  try{
+    const r = await fetch('/api'+path, opts);
+    return r.ok ? await r.json() : null;
+  }catch(e){ return null; }
+}
+const GET  = path        => api('GET', path);
+const POST = (path, body)=> api('POST', path, body);
+const PUT  = (path, body)=> api('PUT',  path, body);
+const DEL  = path        => api('DELETE', path);
+
+// ─────────────────────────────────────────────────────────
+//  COMPANY SELECTOR
+// ─────────────────────────────────────────────────────────
+
+async function loadCompanies(){
+  const companies = await fetch('/api/companies').then(r=>r.json()).catch(()=>[]);
+  const list = document.getElementById('companyList');
+
+  if(!companies.length){
+    list.innerHTML = '<div class="selector-empty"><div style="font-size:32px;margin-bottom:8px">📭</div><div style="font-size:14px;font-weight:500;margin-bottom:4px">No businesses yet</div><div style="font-size:12px">Click "+ Add Business" to create your first company</div></div>';
+    return;
+  }
+
+  list.innerHTML = companies.map(c=>{
+    const [bg,fg]=avc(c.name);
+    const initials=c.name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+    const demo=c.has_demo?'<span style="font-size:10px;padding:1px 6px;border-radius:20px;background:#EEF2FF;color:#4F46E5;margin-left:6px">Demo data</span>':'';
+    return `<div class="company-row" onclick="enterCompany('${c.slug}','${c.name.replace(/'/g,"\\'")}')">
+      <div class="company-av" style="background:${bg};color:${fg}">${initials}</div>
+      <div class="company-info">
+        <div class="company-name">${c.name}${demo}</div>
+        <div class="company-sub">Created ${new Date(c.created_at).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <button class="btn" style="font-size:11px;padding:3px 8px" onclick="event.stopPropagation();confirmRemove('${c.slug}','${c.name.replace(/'/g,"\\'")}')">Remove</button>
+        <div class="company-arrow">›</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function enterCompany(slug, name){
+  COMPANY = { slug, name };
+  // Load data
+  const [apps, jobs] = await Promise.all([GET('/applicants'), GET('/jobs')]);
+  APPS = (apps||[]).map(a=>({
+    id:a.id, first:a.first_name, last:a.last_name||'', email:a.email,
+    phone:a.phone||'', country:a.country||'', jobId:a.job_id||'',
+    pos:a.position||'', applied:a.applied_at?a.applied_at.slice(0,10):'',
+    stage:a.stage||'Applied', score:a.ai_score||0, verdict:a.ai_verdict||'Hold',
+    summary:a.ai_summary||'AI screening pending.',
+    strengths:tryParse(a.strengths,[]), gaps:tryParse(a.gaps,[]),
+    exp:a.score_exp||0, skills:a.score_skills||0, cvq:a.score_cv||0, letter:a.score_letter||0,
+    uid:a.uid||''
+  }));
+  JOBS = (jobs||[]).map(j=>({
+    id:j.job_id, title:j.title, dept:j.department||'',
+    loc:j.location||'', type:j.job_type||'', status:j.status||'',
+    desc:j.description||'', req:tryParse(j.requirements,[])
+  }));
+
+  // Show app
+  document.getElementById('selectorScreen').style.display='none';
+  document.getElementById('appScreen').classList.add('active');
+  document.getElementById('app-logo').textContent=name+' Recruitment';
+  document.getElementById('co-name').textContent=name;
+  document.title=name+' | RecruitFlow';
+  localStorage.setItem('rf_last_company', slug);
+  initApp();
+}
+
+function switchBusiness(){
+  document.getElementById('selectorScreen').style.display='';
+  document.getElementById('appScreen').classList.remove('active');
+  COMPANY=null; APPS=[]; JOBS=[];
+  loadCompanies();
+}
+
+function tryParse(v,fb){
+  if(Array.isArray(v)) return v;
+  try{return JSON.parse(v||'[]');}catch(e){return fb;}
+}
+
+function openAddCompany(){
+  openMod('Add Business',
+    `<div class="fg"><label>Business / Company name *</label><input id="co-name-inp" placeholder="e.g. Elcome International"></div>
+     <div class="fg"><label>Start with</label>
+       <select id="co-demo">
+         <option value="1">Demo data (sample jobs and applicants)</option>
+         <option value="0">Empty database (fresh start)</option>
+       </select>
+     </div>
+     <div style="background:#EEF2FF;border-radius:8px;padding:10px;font-size:12px;color:#3730A3;margin-top:4px">
+       A separate isolated database will be created for this business.
+     </div>`,
+    `<button class="btn btn-primary" onclick="createCompany()">Create Business</button>
+     <button class="btn" onclick="closeMod()">Cancel</button>`
+  );
+}
+
+async function createCompany(){
+  const name = document.getElementById('co-name-inp').value.trim();
+  const demo = document.getElementById('co-demo').value === '1';
+  if(!name){ntf('Please enter a company name');return;}
+  const btn = document.querySelector('#m-foot .btn-primary');
+  btn.innerHTML='<span class="spin"></span> Creating…';
+  btn.disabled=true;
+  const res = await fetch('/api/companies',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,with_demo:demo})}).then(r=>r.json()).catch(()=>null);
+  if(res && !res.error){
+    closeMod();
+    ntf('✓ '+name+' created');
+    loadCompanies();
+  } else {
+    btn.innerHTML='Create Business'; btn.disabled=false;
+    ntf('Error: '+(res?.error||'Failed to create'));
+  }
+}
+
+async function confirmRemove(slug, name){
+  openMod('Remove Business',
+    `<div style="font-size:14px;margin-bottom:8px">Remove <strong>${name}</strong>?</div>
+     <div style="font-size:12px;color:#D93025;background:#FFF0F0;border-radius:8px;padding:10px">⚠️ This permanently deletes the database and ALL data for this company. This cannot be undone.</div>`,
+    `<button class="btn btn-danger" onclick="removeCompany('${slug}','${name.replace(/'/g,"\\'")}')">Yes, Remove</button>
+     <button class="btn" onclick="closeMod()">Cancel</button>`
+  );
+}
+
+async function removeCompany(slug, name){
+  const res = await DEL('/companies/'+slug);
+  if(res?.ok){ closeMod(); ntf(name+' removed'); loadCompanies(); }
+  else ntf('Error: '+(res?.error||'Failed'));
+}
+
+// ─────────────────────────────────────────────────────────
+//  DASHBOARD
+// ─────────────────────────────────────────────────────────
+
+function initApp(){
+  document.getElementById('sb-total').textContent=APPS.filter(a=>a.stage!=='Rejected').length;
+  document.getElementById('sb-all').textContent=APPS.length;
+  document.getElementById('sb-ai-cnt').textContent=APPS.filter(a=>a.stage==='Applied').length;
+  document.getElementById('sb-iv-cnt').textContent=APPS.filter(a=>a.stage==='Interview').length;
+  document.getElementById('sb-jobs').innerHTML=JOBS.map(j=>{
+    const cnt=APPS.filter(a=>a.jobId===j.id).length;
+    return '<div class="sb-item" onclick="filterJob(\''+j.id+'\')">'
+      +'<div style="width:7px;height:7px;border-radius:50%;background:#34D399;flex-shrink:0"></div>'
+      +'<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">'+j.title+'</span>'
+      +'<span class="badge b-blue" style="font-size:9px">'+cnt+'</span></div>';
+  }).join('');
+  showPipeline();
+}
+
+function go(v,el,sbId){
+  document.querySelectorAll('.nav-item').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.sb-item').forEach(x=>x.classList.remove('active'));
+  if(el)el.classList.add('active');
+  if(sbId)document.getElementById(sbId)?.classList.add('active');
+  const fn={pipeline:showPipeline,applicants:showApplicants,openings:showOpenings,interviews:showInterviews,reports:showReports,ai:showAI,settings:showSettings};
+  if(fn[v])fn[v]();
+}
+
+function filterJob(jid){curFilter=jid;document.querySelectorAll('.nav-item').forEach(x=>x.classList.remove('active'));document.getElementById('topnav').children[0].classList.add('active');showPipeline();}
+
+// Pipeline
+function showPipeline(){
+  const data=curFilter==='All'?APPS:APPS.filter(a=>a.jobId===curFilter);
+  const stages=['Applied','Screening','Interview','Offer','Hired'];
+  const stC={'Applied':'#4F46E5','Screening':'#7C3AED','Interview':'#B45309','Offer':'#188038','Hired':'#15803D'};
+  const chips=['All',...JOBS.map(j=>j.id)].map(f=>{
+    const lbl=f==='All'?'All Jobs':(JOBS.find(j=>j.id===f)||{}).title||f;
+    const cnt=f==='All'?APPS.length:APPS.filter(a=>a.jobId===f).length;
+    return '<div class="chip'+(curFilter===f?' active':'')+'" onclick="setFilter(\''+f+'\')">'+lbl+'<span class="chip-n">'+cnt+'</span></div>';
+  }).join('');
+  const cols=stages.map(s=>{
+    const cards=data.filter(a=>a.stage===s);
+    return '<div class="col"><div class="col-hdr"><div class="col-ttl"><div class="col-dot" style="background:'+stC[s]+'"></div>'+s+'</div><div class="col-cnt">'+cards.length+'</div></div>'
+      +(cards.length===0?'<div class="col-empty">No candidates</div>'
+        :cards.map(a=>{const [bg,fg]=avc(a.first);
+          return '<div class="card" onclick="openPanel('+a.id+')">'
+            +'<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><div class="av" style="width:24px;height:24px;font-size:9px;background:'+bg+';color:'+fg+'">'+ini(a)+'</div>'
+            +'<div class="card-name">'+a.first+' '+a.last+'</div></div>'
+            +'<div class="card-role">'+a.pos+'</div>'
+            +'<div style="font-size:10px;color:#97A0AF;margin-bottom:6px">'+a.country+' · '+a.applied+'</div>'
+            +'<div class="card-foot"><span class="ai '+aic(a.score)+'">AI '+a.score+'</span></div></div>';
+        }).join(''))+'</div>';
+  }).join('');
+  const stageCounts=stages.map(s=>APPS.filter(a=>a.stage===s).length);
+  const maxC=Math.max(...stageCounts,1);
+  const fC=['#4F46E5','#7C3AED','#B45309','#188038','#15803D'];
+  R('<div class="ph"><div><div class="pt">Recruitment Pipeline</div><div class="ps">'+COMPANY.name+'</div></div>'
+    +'<button class="btn" onclick="exportCSV()">↓ Export CSV</button></div>'
+    +'<div class="metrics">'
+    +'<div class="mc"><div class="ml">Total applicants</div><div class="mv">'+data.length+'</div></div>'
+    +'<div class="mc"><div class="ml">AI shortlisted</div><div class="mv">'+data.filter(a=>a.verdict==='Shortlist').length+'</div></div>'
+    +'<div class="mc"><div class="ml">In interview</div><div class="mv">'+data.filter(a=>a.stage==='Interview').length+'</div></div>'
+    +'<div class="mc"><div class="ml">Offers & hires</div><div class="mv">'+data.filter(a=>a.stage==='Offer'||a.stage==='Hired').length+'</div></div>'
+    +'</div>'
+    +'<div class="fc">'+chips+'</div>'
+    +'<div class="board">'+cols+'</div>'
+    +'<div style="background:#fff;border:1px solid #E8E8E8;border-radius:10px;padding:16px"><div style="font-size:13px;font-weight:600;margin-bottom:12px">Pipeline funnel</div>'
+    +stages.map((s,i)=>'<div class="funnel-row"><div class="funnel-lbl">'+s+'</div><div class="funnel-bar"><div class="funnel-fill" style="width:'+Math.round(stageCounts[i]/maxC*100)+'%;background:'+fC[i]+'"></div></div><div class="funnel-n">'+stageCounts[i]+'</div></div>').join('')
+    +'</div>');
+}
+function setFilter(f){curFilter=f;showPipeline();}
+
+// Applicants
+function showApplicants(){
+  const rows=APPS.map(a=>{const [bg,fg]=avc(a.first);
+    return '<tr onclick="openPanel('+a.id+')">'
+      +'<td><div class="cc"><div class="av" style="background:'+bg+';color:'+fg+'">'+ini(a)+'</div>'+a.first+' '+a.last+'</div></td>'
+      +'<td>'+a.pos+'</td><td>'+a.country+'</td>'
+      +'<td><span class="ai '+aic(a.score)+'">'+a.score+'</span></td>'
+      +'<td><span class="pill '+sc(a.stage)+'"><span class="dot"></span>'+a.stage+'</span></td>'
+      +'<td style="color:#6B778C">'+a.applied+'</td><td style="color:#97A0AF;font-size:11px">'+a.uid+'</td></tr>';
+  }).join('');
+  R('<div class="ph"><div><div class="pt">All Applicants</div><div class="ps">'+APPS.length+' candidates</div></div><button class="btn" onclick="exportCSV()">↓ Export</button></div>'
+    +'<div class="sw"><span class="sico">🔍</span><input class="si" placeholder="Search…" oninput="searchApps(this.value)"></div>'
+    +'<div class="tw"><table><thead><tr><th>Candidate</th><th>Position</th><th>Country</th><th>AI</th><th>Stage</th><th>Applied</th><th>ID</th></tr></thead><tbody id="app-tbl">'+rows+'</tbody></table></div>');
+}
+function searchApps(q){
+  const r=APPS.filter(a=>(a.first+' '+a.last+' '+a.pos+' '+a.country).toLowerCase().includes(q.toLowerCase()));
+  const t=document.getElementById('app-tbl');
+  if(t)t.innerHTML=r.map(a=>{const [bg,fg]=avc(a.first);
+    return '<tr onclick="openPanel('+a.id+')">'
+      +'<td><div class="cc"><div class="av" style="background:'+bg+';color:'+fg+'">'+ini(a)+'</div>'+a.first+' '+a.last+'</div></td>'
+      +'<td>'+a.pos+'</td><td>'+a.country+'</td>'
+      +'<td><span class="ai '+aic(a.score)+'">'+a.score+'</span></td>'
+      +'<td><span class="pill '+sc(a.stage)+'"><span class="dot"></span>'+a.stage+'</span></td>'
+      +'<td style="color:#6B778C">'+a.applied+'</td><td style="color:#97A0AF;font-size:11px">'+a.uid+'</td></tr>';
+  }).join('');
+}
+
+// Job openings
+function showOpenings(){
+  const cards=JOBS.map(j=>{const cnt=APPS.filter(a=>a.jobId===j.id).length;
+    return '<div class="jc" onclick="filterJob(\''+j.id+'\')">'
+      +'<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px"><div class="jct">'+j.title+'</div><span class="pill s-off" style="font-size:11px;white-space:nowrap;margin-left:8px"><span class="dot"></span>Open</span></div>'
+      +'<div class="jcm"><span>📁 '+j.dept+'</span><span>📍 '+j.loc+'</span><span>⏱ '+j.type+'</span></div>'
+      +'<div class="jcd">'+j.desc+'</div>'
+      +'<div style="display:flex;justify-content:space-between;margin-top:10px;padding-top:10px;border-top:1px solid #F4F5F7">'
+      +'<div style="font-size:12px;color:#6B778C"><strong style="color:#172B4D">'+cnt+'</strong> applicant'+(cnt!==1?'s':'')+'</div>'
+      +'<button class="btn" style="font-size:11px;padding:4px 10px" onclick="event.stopPropagation();filterJob(\''+j.id+'\')">View Pipeline</button>'
+      +'</div></div>';
+  }).join('');
+  R('<div class="ph"><div><div class="pt">Job Openings</div></div></div>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">'+cards+'</div>');
+}
+
+// Interviews
+function showInterviews(){
+  const ivs=APPS.filter(a=>a.stage==='Interview');
+  R('<div class="ph"><div><div class="pt">Interviews</div><div class="ps">Candidates in interview stage</div></div></div>'
+    +'<div class="tw"><table><thead><tr><th>Candidate</th><th>Position</th><th>Stage</th><th>AI Score</th><th>Action</th></tr></thead><tbody>'
+    +ivs.map(a=>'<tr><td>'+a.first+' '+a.last+'</td><td>'+a.pos+'</td><td><span class="pill s-int"><span class="dot"></span>Interview</span></td>'
+      +'<td><span class="ai '+aic(a.score)+'">'+a.score+'</span></td>'
+      +'<td><button class="btn" style="font-size:11px;padding:4px 8px" onclick="openPanel('+a.id+')">View Profile</button></td></tr>').join('')
+    +'</tbody></table></div>');
+}
+
+// AI Screening
+function showAI(){
+  const pending=APPS.filter(a=>a.stage==='Applied');
+  R('<div class="ph"><div><div class="pt">AI Screening Queue</div><div class="ps">'+pending.length+' pending</div></div></div>'
+    +(pending.length?pending.map(a=>'<div style="background:#fff;border:1px solid #E8E8E8;border-radius:10px;padding:16px;margin-bottom:12px">'
+      +'<div style="display:flex;justify-content:space-between;margin-bottom:10px">'
+      +'<div><div style="font-weight:600;font-size:14px">'+a.first+' '+a.last+'</div><div style="font-size:11px;color:#6B778C">'+a.pos+' · '+a.country+' · '+a.uid+'</div></div>'
+      +'<div style="font-size:28px;font-weight:800;color:'+(a.score>=80?'#188038':a.score>=60?'#B45309':'#D93025')+'">'+a.score+'</div></div>'
+      +'<div style="background:#FAFBFF;border:1px solid #E0E7FF;border-radius:8px;padding:10px;margin-bottom:10px;font-size:12px;line-height:1.6">'+a.summary+'</div>'
+      +'<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px">'
+      +a.strengths.map(s=>'<span style="font-size:11px;padding:2px 8px;border-radius:20px;background:#E6F4EA;color:#188038">✓ '+s+'</span>').join('')
+      +a.gaps.map(s=>'<span style="font-size:11px;padding:2px 8px;border-radius:20px;background:#FFF0F0;color:#D93025">✗ '+s+'</span>').join('')
+      +'</div><div style="display:flex;gap:8px">'
+      +'<button class="btn btn-primary" style="background:#188038;border-color:#188038" onclick="moveStage('+a.id+',\'Screening\')">✓ Shortlist</button>'
+      +'<button class="btn" onclick="openPanel('+a.id+')">View</button>'
+      +'<button class="btn btn-danger" style="margin-left:auto" onclick="moveStage('+a.id+',\'Rejected\')">✗ Reject</button>'
+      +'</div></div>').join('')
+      :'<div style="text-align:center;color:#97A0AF;padding:40px;background:#fff;border-radius:10px">🎉 Queue is clear!</div>'));
+  document.getElementById('sb-ai-cnt').textContent=pending.length;
+}
+
+// Reports
+function showReports(){
+  const stages=['Applied','Screening','Interview','Offer','Hired','Rejected'];
+  const stC=stages.map(s=>APPS.filter(a=>a.stage===s).length);
+  const maxC=Math.max(...stC,1);
+  const sC=['#4F46E5','#7C3AED','#B45309','#188038','#15803D','#D93025'];
+  const avg=APPS.length?Math.round(APPS.reduce((s,a)=>s+a.score,0)/APPS.length):0;
+  R('<div class="ph"><div><div class="pt">Reports</div></div></div>'
+    +'<div class="metrics">'
+    +'<div class="mc"><div class="ml">Total applicants</div><div class="mv">'+APPS.length+'</div></div>'
+    +'<div class="mc"><div class="ml">Avg AI score</div><div class="mv">'+avg+'<span style="font-size:14px;color:#6B778C">/100</span></div></div>'
+    +'<div class="mc"><div class="ml">Shortlisted</div><div class="mv">'+APPS.filter(a=>a.verdict==='Shortlist').length+'</div></div>'
+    +'<div class="mc"><div class="ml">Hired</div><div class="mv">'+APPS.filter(a=>a.stage==='Hired').length+'</div></div>'
+    +'</div>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">'
+    +'<div class="tw" style="padding:16px"><div style="font-size:13px;font-weight:600;margin-bottom:14px">Pipeline funnel</div>'
+    +stages.map((s,i)=>'<div class="funnel-row"><div class="funnel-lbl">'+s+'</div><div class="funnel-bar"><div class="funnel-fill" style="width:'+Math.round(stC[i]/maxC*100)+'%;background:'+sC[i]+'"></div></div><div class="funnel-n">'+stC[i]+'</div></div>').join('')+'</div>'
+    +'<div class="tw" style="padding:16px"><div style="font-size:13px;font-weight:600;margin-bottom:14px">By country</div>'
+    +[...new Set(APPS.map(a=>a.country))].map(c=>{const cnt=APPS.filter(a=>a.country===c).length;
+      return '<div style="display:flex;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid #F4F5F7"><span>'+c+'</span><div style="display:flex;align-items:center;gap:8px"><div style="width:80px;height:6px;background:#E8E8E8;border-radius:3px;overflow:hidden"><div style="height:100%;width:'+Math.round(cnt/APPS.length*100)+'%;background:#4F46E5;border-radius:3px"></div></div><span style="font-size:12px;font-weight:600">'+cnt+'</span></div></div>';
+    }).join('')+'</div></div>');
+}
+
+// Settings
+function showSettings(){
+  R('<div class="ph"><div><div class="pt">Configuration</div><div class="ps">'+COMPANY.name+' · Database: '+COMPANY.slug+'</div></div>'
+    +'<button class="btn btn-primary" onclick="saveCfg()">Save Changes</button></div>'
+    +'<div class="cfg-sec"><div class="cfg-title">🏢 Company</div><div class="cfg-sub">Your company details used in emails and the dashboard.</div>'
+    +'<div class="cfg-field"><label>Company name</label><input id="cfg_co" value="'+COMPANY.name+'"></div>'
+    +'<div class="cfg-field"><label>Careers page URL</label><input id="cfg_url" placeholder="https://yourcompany.com/careers"></div></div>'
+    +'<div class="cfg-sec"><div class="cfg-title">📬 Shared Mailbox</div><div class="cfg-sub">SMTP settings for sending emails to candidates.</div>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">'
+    +'<div class="cfg-field"><label>From email</label><input id="cfg_email" placeholder="jobs@yourcompany.com"></div>'
+    +'<div class="cfg-field"><label>SMTP host</label><input id="cfg_smtp" placeholder="smtp.office365.com"></div></div>'
+    +'<button class="btn" onclick="ntf(\'Test requires SMTP credentials in .env\')">Test Connection</button></div>'
+    +'<div class="cfg-sec"><div class="cfg-title">🤖 AI Screening</div><div class="cfg-sub">Claude AI configuration. Set CLAUDE_API_KEY in your .env file.</div>'
+    +'<div class="cfg-field"><label>Auto-shortlist threshold</label><div style="display:flex;align-items:center;gap:10px"><input type="range" min="50" max="95" id="cfg_sl" value="75" oninput="document.getElementById(\'sl_v\').textContent=this.value" style="flex:1"><span id="sl_v" style="font-size:14px;font-weight:600;color:#188038">75</span></div></div>'
+    +'<div class="cfg-field"><label>Auto-reject threshold</label><div style="display:flex;align-items:center;gap:10px"><input type="range" min="10" max="60" id="cfg_rej" value="35" oninput="document.getElementById(\'rej_v\').textContent=this.value" style="flex:1"><span id="rej_v" style="font-size:14px;font-weight:600;color:#D93025">35</span></div></div></div>'
+    +'<div class="cfg-sec"><div class="cfg-title">🗄️ Database</div><div class="cfg-sub">This company\'s isolated database.</div>'
+    +'<div style="background:#F4F5F7;border-radius:8px;padding:14px;font-family:monospace;font-size:12px;line-height:2">'
+    +'<div class="db-row"><span style="color:#6B778C">Database name</span><span>rf_'+COMPANY.slug+'</span></div>'
+    +'<div class="db-row"><span style="color:#6B778C">Host</span><span>db (Docker internal)</span></div>'
+    +'<div class="db-row"><span style="color:#6B778C">Port</span><span>5432 (exposed to host)</span></div>'
+    +'<div class="db-row"><span style="color:#6B778C">User</span><span>rfuser</span></div>'
+    +'</div></div>'
+    +'<div style="display:flex;justify-content:flex-end;gap:8px;padding-bottom:40px"><button class="btn" onclick="go(\'pipeline\')">Cancel</button><button class="btn btn-primary" onclick="saveCfg()">Save Changes</button></div>');
+}
+
+async function saveCfg(){
+  const g=id=>(document.getElementById(id)||{value:''}).value;
+  await PUT('/settings',{company_name:g('cfg_co'),careers_url:g('cfg_url'),ai_shortlist_threshold:g('cfg_sl'),ai_reject_threshold:g('cfg_rej')});
+  ntf('✓ Settings saved');
+}
+
+// Panel
+function openPanel(id){
+  const a=APPS.find(x=>x.id===id);if(!a)return;
+  const [bg,fg]=avc(a.first);
+  document.getElementById('p-av').style.cssText='width:44px;height:44px;font-size:16px;background:'+bg+';color:'+fg;
+  document.getElementById('p-av').textContent=ini(a);
+  document.getElementById('p-name').textContent=a.first+' '+a.last;
+  document.getElementById('p-role').innerHTML=a.pos+' &nbsp;<span class="pill '+sc(a.stage)+'" style="font-size:11px;padding:2px 7px"><span class="dot"></span>'+a.stage+'</span>';
+  const stages=['Applied','Screening','Interview','Offer','Hired'];
+  const si=stages.indexOf(a.stage);
+  document.getElementById('p-body').innerHTML=
+    '<div class="ds"><div class="dt">Contact</div><div class="ig">'
+    +'<div class="ii"><div class="il">Name</div><div class="iv">'+a.first+' '+a.last+'</div></div>'
+    +'<div class="ii"><div class="il">Email</div><div class="iv" style="font-size:11.5px;word-break:break-all">'+a.email+'</div></div>'
+    +'<div class="ii"><div class="il">Phone</div><div class="iv">'+a.phone+'</div></div>'
+    +'<div class="ii"><div class="il">Country</div><div class="iv">'+a.country+'</div></div>'
+    +'<div class="ii"><div class="il">Applied</div><div class="iv">'+a.applied+'</div></div>'
+    +'<div class="ii"><div class="il">ID</div><div class="iv">'+a.uid+'</div></div>'
+    +'</div></div>'
+    +'<div class="ds"><div class="dt">AI Screening</div><div class="ai-box">'
+    +'<div style="display:flex;gap:16px;margin-bottom:10px">'
+    +'<div><div class="scr-big">'+a.score+'</div><div style="font-size:11px;color:#6B778C">out of 100</div>'
+    +'<div style="margin-top:8px;font-size:12px;padding:3px 10px;border-radius:20px;display:inline-block;'+(a.verdict==='Shortlist'?'background:#E6F4EA;color:#188038':a.verdict==='Hold'?'background:#FFF8E6;color:#B45309':'background:#FFF0F0;color:#D93025')+';">'+(a.verdict==='Shortlist'?'✓ Shortlist':a.verdict==='Hold'?'⏸ Hold':'✗ Reject')+'</div></div>'
+    +'<div style="flex:1">'
+    +[['Experience',a.exp],['Skills',a.skills],['CV quality',a.cvq],['Cover letter',a.letter]].map(([l,v])=>'<div class="sr"><span class="sl2">'+l+'</span><div style="flex:1"><div class="pr"><div class="pr-fill" style="width:'+v+'%;background:'+(v>=75?'#188038':v>=55?'#B45309':'#D93025')+'"></div></div></div><span class="sn">'+v+'</span></div>').join('')
+    +'</div></div>'
+    +'<div style="font-size:12px;line-height:1.7;padding:10px;background:rgba(79,70,229,.04);border-radius:6px">'+a.summary+'</div></div></div>'
+    +'<div class="ds"><div class="dt">Timeline</div><div class="tl">'
+    +stages.map((s,i)=>'<div class="ti"><div class="td2'+(i<si?' done':i===si&&a.stage!=='Rejected'?' cur':'')+'"></div><div style="font-size:12.5px;font-weight:500">'+s+'</div><div style="font-size:11px;color:#97A0AF">'+(i<si?'Completed':i===si&&a.stage!=='Rejected'?'Current':'Pending')+'</div></div>').join('')
+    +'</div></div>';
+  const ni=stages.indexOf(a.stage);
+  const hasNext=ni<stages.length-1&&a.stage!=='Rejected'&&a.stage!=='Hired';
+  document.getElementById('p-foot').innerHTML=
+    (hasNext?'<button class="btn" style="background:#188038;color:#fff;border-color:#188038" onclick="moveStage('+a.id+',\''+stages[ni+1]+'\');openPanel('+a.id+')">→ Move to '+stages[ni+1]+'</button>':'')
+    +'<button class="btn" onclick="ntf(\'Email — connect SMTP in .env to send\')">✉ Email</button>'
+    +(a.stage!=='Rejected'&&a.stage!=='Hired'?'<button class="btn btn-danger" style="margin-left:auto" onclick="moveStage('+a.id+',\'Rejected\');closePanel()">✗ Reject</button>':'');
+  document.getElementById('overlay').classList.add('open');
+  document.getElementById('panel').classList.add('open');
+}
+function closePanel(){document.getElementById('overlay').classList.remove('open');document.getElementById('panel').classList.remove('open');}
+
+async function moveStage(id,stage){
+  const a=APPS.find(x=>x.id===id);if(!a)return;
+  a.stage=stage;
+  await PUT('/applicants/'+id+'/stage',{stage});
+  document.getElementById('sb-ai-cnt').textContent=APPS.filter(a=>a.stage==='Applied').length;
+  if(document.getElementById('main').querySelector('.board'))showPipeline();
+  ntf('Moved to '+stage);
+}
+
+function openModal(key){
+  if(key==='newApplicant'){
+    openMod('Add Applicant',
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div class="fg"><label>First name</label><input id="na-fn" placeholder="First name"></div><div class="fg"><label>Last name</label><input id="na-ln" placeholder="Last name"></div></div>'
+      +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div class="fg"><label>Email</label><input type="email" id="na-em" placeholder="email@example.com"></div><div class="fg"><label>Phone</label><input id="na-ph" placeholder="+971…"></div></div>'
+      +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div class="fg"><label>Country</label><input id="na-co" placeholder="Country"></div><div class="fg"><label>Position</label><select id="na-pos">'+JOBS.map(j=>'<option>'+j.title+'</option>').join('')+'</select></div></div>'
+      +'<div class="fg"><label>Cover letter</label><textarea id="na-cl" rows="3" placeholder="Paste cover letter…"></textarea></div>',
+      '<button class="btn btn-primary" onclick="addApplicant()">Add</button><button class="btn" onclick="closeMod()">Cancel</button>'
+    );
+  }
+}
+
+async function addApplicant(){
+  const g=id=>document.getElementById(id)?.value||'';
+  const res=await POST('/applicants',{first_name:g('na-fn'),last_name:g('na-ln'),email:g('na-em'),phone:g('na-ph'),country:g('na-co'),position:g('na-pos'),cover_letter:g('na-cl')});
+  if(res){
+    closeMod();ntf('Applicant added');
+    const apps=await GET('/applicants');
+    APPS=(apps||[]).map(a=>({id:a.id,first:a.first_name,last:a.last_name||'',email:a.email,phone:a.phone||'',country:a.country||'',jobId:a.job_id||'',pos:a.position||'',applied:a.applied_at?a.applied_at.slice(0,10):'',stage:a.stage||'Applied',score:a.ai_score||0,verdict:a.ai_verdict||'Hold',summary:a.ai_summary||'Pending.',strengths:tryParse(a.strengths,[]),gaps:tryParse(a.gaps,[]),exp:a.score_exp||0,skills:a.score_skills||0,cvq:a.score_cv||0,letter:a.score_letter||0,uid:a.uid||''}));
+    initApp();
+  }else ntf('Failed to add applicant');
+}
+
+function exportCSV(){
+  const rows=[['ID','Name','Email','Country','Position','Stage','AI Score','Applied']];
+  APPS.forEach(a=>rows.push([a.uid,a.first+' '+a.last,a.email,a.country,a.pos,a.stage,a.score,a.applied]));
+  const csv=rows.map(r=>r.map(v=>'"'+v+'"').join(',')).join('\n');
+  const el=document.createElement('a');el.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));el.download=COMPANY.slug+'-recruitment.csv';el.click();
+  ntf('CSV exported');
+}
+
+// ── Boot ──────────────────────────────────────────────────
+loadCompanies();
+</script>
+</body>
+</html>

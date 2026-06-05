@@ -1,0 +1,92 @@
+version: "3.9"
+
+# ─────────────────────────────────────────────────────────
+#  RecruitFlow — docker-compose.yml
+#
+#  Multi-company architecture (like Manager.io)
+#  One PostgreSQL container — unlimited company databases
+#
+#  Run:  docker compose up -d
+#  Open: http://localhost:8080
+# ─────────────────────────────────────────────────────────
+
+services:
+
+  # ── PostgreSQL — one container, all company databases ──
+  db:
+    image: postgres:15-alpine
+    container_name: recruitflow-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER:     ${DB_USER:-rfuser}
+      POSTGRES_PASSWORD: ${DB_PASS:-rfpass123}
+      POSTGRES_DB:       recruitflow_master
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      - ./backend/db/init.sh:/docker-entrypoint-initdb.d/00_init.sh
+      - ./backend/db/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+      - ./backend/db/seed.sql:/docker-entrypoint-initdb.d/seed.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-rfuser} -d recruitflow_master"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    networks:
+      - recruitflow-net
+    ports:
+      - "5432:5432"
+
+  # ── Node.js Backend ────────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: recruitflow-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PORT:          3000
+      DB_HOST:       db
+      DB_PORT:       5432
+      DB_USER:       ${DB_USER:-rfuser}
+      DB_PASS:       ${DB_PASS:-rfpass123}
+      CLAUDE_API_KEY:         ${CLAUDE_API_KEY:-}
+      SMTP_HOST:              ${SMTP_HOST:-}
+      SMTP_PORT:              ${SMTP_PORT:-587}
+      SMTP_USER:              ${SMTP_USER:-}
+      SMTP_PASS:              ${SMTP_PASS:-}
+      EMAIL_FROM:             ${EMAIL_FROM:-}
+      AI_SHORTLIST_THRESHOLD: ${AI_SHORTLIST_THRESHOLD:-75}
+      AI_REJECT_THRESHOLD:    ${AI_REJECT_THRESHOLD:-35}
+    volumes:
+      - cv_uploads:/app/uploads
+      - ./backend/db:/app/db:ro
+    networks:
+      - recruitflow-net
+
+  # ── Nginx Frontend ─────────────────────────────────────
+  frontend:
+    build:
+      context: ./nginx
+      dockerfile: Dockerfile
+    container_name: recruitflow-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${APP_PORT:-8080}:80"
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+    networks:
+      - recruitflow-net
+
+networks:
+  recruitflow-net:
+    driver: bridge
+
+volumes:
+  db_data:
+  cv_uploads:

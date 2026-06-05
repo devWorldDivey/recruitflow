@@ -1,0 +1,16 @@
+# Never commit — contains secrets
+.env
+
+# Node
+node_modules/
+npm-debug.log*
+
+# CV uploads
+backend/uploads/
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
